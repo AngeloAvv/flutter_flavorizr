@@ -103,15 +103,15 @@ typedef XcodeprojSaver = Future<void> Function(XcodeProject project);
 ///   with `OwnedObjects.settle`. Objects that exist already are never re-keyed.
 /// * **Know what the lock hashes.** `project.pbxproj` is a patched artifact,
 ///   and the lock records the hash of the part of it that flavorizr owns. Which
-///   part is for the processors to say, with `EngineResource.ownedContent` in
-///   the registry (`buildSettingsOwnedContent`, the owned build settings of
-///   #515). The UUIDs of the objects a
-///   processor created are recorded in the lock (#516), but a reader gets the
-///   file alone, which does not say which objects are flavorizr's. So the reader
-///   is the one of the processors that own the objects: `ios:xcconfig` and
-///   `macos:configs` register the one of the references to the flavor
+///   part is for the processors to say, with `ownedContent` of the processor
+///   (the built-in ones declare it when they are registered:
+///   `buildSettingsOwnedContent` is the owned build settings). The UUIDs of the
+///   objects a processor created are recorded in the lock, but a reader gets
+///   the file alone, which does not say which objects are flavorizr's. So the
+///   reader is the one of the processors that own the objects: `ios:xcconfig`
+///   and `macos:configs` register the one of the references to the flavor
 ///   xcconfigs (`xcconfigReferencesOwnedContent`). **A processor that owns other
-///   objects has to extend it**, or an edit of them is not drift, and a change
+///   objects has to declare its own `ownedContent`**, or an edit of them is not drift, and a change
 ///   of only them is not written back (the hash of the owned part has not
 ///   changed). Until nothing is registered for a file, the **whole file is
 ///   hashed**: an edit anywhere in it, by Xcode, CocoaPods or Flutter, is then

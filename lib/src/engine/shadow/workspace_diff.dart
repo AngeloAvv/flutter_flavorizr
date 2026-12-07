@@ -100,6 +100,14 @@ final class FileChange {
     required this.after,
   });
 
+  /// Whether copy-back writes (or deletes) the file: the change is applied, or
+  /// it is a conflict that the user approved to be overwritten.
+  ///
+  /// [approved] holds the paths of the conflicts that may be overwritten.
+  bool isWrittenWith(Set<String> approved) =>
+      disposition == ChangeDisposition.apply ||
+      (disposition == ChangeDisposition.conflict && approved.contains(path));
+
   /// The same change with another [disposition].
   FileChange withDisposition(ChangeDisposition disposition) => FileChange(
     path: path,

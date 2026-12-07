@@ -129,9 +129,7 @@ final class Reconciliation {
     final deleted = {
       for (final change in deletions.changes)
         if (diff.changes.any((c) => identical(c, change)) &&
-            (change.disposition == ChangeDisposition.apply ||
-                (change.disposition == ChangeDisposition.conflict &&
-                    resolution.approved.contains(change.path))))
+            change.isWrittenWith(resolution.approved))
           change.path,
     };
     final dealtWith = {
@@ -142,10 +140,7 @@ final class Reconciliation {
 
     final written = {
       for (final change in diff.changes)
-        if (change.disposition == ChangeDisposition.apply ||
-            (change.disposition == ChangeDisposition.conflict &&
-                resolution.approved.contains(change.path)))
-          change.path,
+        if (change.isWrittenWith(resolution.approved)) change.path,
     };
 
     return updateLock(

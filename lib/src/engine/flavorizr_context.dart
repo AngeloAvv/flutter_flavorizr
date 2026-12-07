@@ -135,17 +135,6 @@ class FlavorizrContext {
   /// The artifacts declared so far through [track], in declaration order.
   List<Artifact> get tracked => List.unmodifiable(_tracked);
 
-  /// The artifacts of [tracked] that were attributed to a processor through
-  /// [trackFor], by processor id.
-  ///
-  /// The keys are the processors that ran: a processor that tracked nothing
-  /// maps to an empty list. This is what tells which processor produced what,
-  /// and which processors the run covers.
-  Map<String, List<Artifact>> get trackedByProcessor => Map.unmodifiable({
-    for (final entry in _trackedBy.entries)
-      entry.key: List<Artifact>.unmodifiable(entry.value),
-  });
-
   /// Declares that the processor owns [artifact].
   ///
   /// The path of [artifact] is relative to the project and must stay within
@@ -156,25 +145,6 @@ class FlavorizrContext {
 
     _tracked.add(artifact);
   }
-
-  /// Tracks [artifacts] and attributes them to the processor [processorId].
-  ///
-  /// It is how the engine hands the artifacts of a step back to the context of
-  /// the run, keeping the processor they came from. Nothing is tracked when one
-  /// of the paths leaves [root] (see [track]).
-  void trackFor(String processorId, Iterable<Artifact> artifacts) {
-    final list = artifacts.toList();
-
-    for (final artifact in list) {
-      resolve(artifact.path);
-    }
-
-    list.forEach(track);
-    _trackedBy.putIfAbsent(processorId, () => []).addAll(list);
-  }
-
-  /// The canonical paths of the files the lock recorded, for any processor.
-  Set<String> get previousFiles => _previousFiles;
 
   /// Whether the lock recorded [path], a file or a folder of the project, as one
   /// of the files of a processor: a file of the folder, for a folder.
@@ -191,13 +161,6 @@ class FlavorizrContext {
           (file) => file == canonical || p.posix.isWithin(canonical, file),
         );
   }
-
-  /// The UUIDs of the pbxproj objects the lock recorded for each processor, by
-  /// processor id and then by canonical path of the project file.
-  ///
-  /// A path of the lock that is not a path of the project is ignored here, as
-  /// the reconciliation reports it.
-  Map<String, Map<String, Set<String>>> get previousObjects => _previousObjects;
 
   /// The UUIDs of the objects that the processor of this context owned the
   /// last time, in the project file at [path] (relative to the project).
@@ -219,15 +182,6 @@ class FlavorizrContext {
     );
   }
 
-  /// The UUIDs of the objects the processors declared through [ownObjects] so
-  /// far, by processor id and then by canonical path of the project file.
-  ///
-  /// A processor that never called [ownObjects] has no entry: the lock keeps
-  /// what it recorded for it. One that called it with nothing has an empty set,
-  /// which is how the lock learns it owns nothing anymore.
-  Map<String, Map<String, Set<String>>> get ownedObjects =>
-      _frozen(_ownedObjects);
-
   /// Declares that the processor owns the pbxproj objects with these [uuids] in
   /// the project file at [path], relative to the project: the lock records them,
   /// and the next run finds them through [previousObjectsOf].
@@ -241,27 +195,6 @@ class FlavorizrContext {
   /// Throws a [StateError] on a context that is not for a processor.
   void ownObjects(String path, Iterable<String> uuids) =>
       ownObjectsFor(_requireProcessor(), {path: Set.of(uuids)});
-
-  /// Declares the objects [owned], by canonical path of the project file, as
-  /// the ones the processor [processorId] owns.
-  ///
-  /// It is how the engine hands the objects of a step back to the context of
-  /// the run, as [trackFor] does for artifacts.
-  void ownObjectsFor(String processorId, Map<String, Set<String>> owned) {
-    for (final MapEntry(key: path, value: uuids) in owned.entries) {
-      resolve(path);
-
-      _ownedObjects
-          .putIfAbsent(processorId, () => {})
-          .putIfAbsent(canonicalPath(path), () => {})
-          .addAll(uuids);
-    }
-  }
-
-  /// The keys of the pbxproj-like files that the lock recorded for each
-  /// processor, by processor id and then by canonical path of the file.
-  Map<String, Map<String, Map<String, String>>> get previousKeys =>
-      _previousKeys;
 
   /// What the processor of this context wrote the last time in the file at
   /// [path] (relative to the project), key by key: the hash of the value it
@@ -291,15 +224,6 @@ class FlavorizrContext {
   Set<String> get previousKeyFiles =>
       Set.unmodifiable(_previousKeys[_requireProcessor()]?.keys ?? const []);
 
-  /// The keys the processors declared through [ownKeys] so far, by processor
-  /// id and then by canonical path of the file: the hash of the value, by key.
-  ///
-  /// A processor that never called [ownKeys] has no entry: the lock keeps what
-  /// it recorded for it. One that called it with nothing has an empty map,
-  /// which is how the lock learns it owns no key anymore.
-  Map<String, Map<String, Map<String, String>>> get ownedKeys =>
-      _frozenKeys(_ownedKeys);
-
   /// Declares that the processor owns the keys of [hashes] in the file at
   /// [path], relative to the project: the lock records them, and the next run
   /// finds them through [previousKeysOf].
@@ -314,28 +238,6 @@ class FlavorizrContext {
   /// Throws a [StateError] on a context that is not for a processor.
   void ownKeys(String path, Map<String, String> hashes) =>
       ownKeysFor(_requireProcessor(), {path: hashes});
-
-  /// Declares the keys [owned], by canonical path of the file, as the ones the
-  /// processor [processorId] owns.
-  ///
-  /// It is how the engine hands the keys of a step back to the context of the
-  /// run, as [ownObjectsFor] does for objects.
-  void ownKeysFor(String processorId, Map<String, Map<String, String>> owned) {
-    for (final MapEntry(key: path, value: hashes) in owned.entries) {
-      resolve(path);
-
-      _ownedKeys
-          .putIfAbsent(processorId, () => {})
-          .putIfAbsent(canonicalPath(path), () => {})
-          .addAll(hashes);
-    }
-  }
-
-  /// What the lock recorded about the files each processor generated from
-  /// inputs, by processor id and then by canonical path: see
-  /// [isGeneratedFrom].
-  Map<String, Map<String, RecordedOutput>> get previousOutputs =>
-      _previousOutputs;
 
   /// Whether the file at [path], relative to the project, is still what the
   /// previous run generated from [inputs]: the lock recorded the same hash of
@@ -373,10 +275,6 @@ class FlavorizrContext {
 
     return digestOf(await File(target).readAsBytes()) == recorded.hash;
   }
-
-  /// The files whose owned content a processor found edited by hand, by
-  /// canonical path: see [reportEdited].
-  Set<String> get edited => Set.unmodifiable(_edited);
 
   /// Says that the owned content of the file at [path], relative to the
   /// project, was edited by hand since the processor wrote it, and that the
@@ -532,4 +430,113 @@ class FlavorizrContext {
 
     return resolved;
   }
+}
+
+/// What the engine does to the context of a run: how it hands back what each
+/// step declared and tells what the lock recorded.
+///
+/// It is not part of the stable API: processors have the other members, and
+/// this extension is not exported by `package:flutter_flavorizr/flutter_flavorizr.dart`.
+extension FlavorizrContextEngine on FlavorizrContext {
+  /// The artifacts of [tracked] that were attributed to a processor through
+  /// [trackFor], by processor id.
+  ///
+  /// The keys are the processors that ran: a processor that tracked nothing
+  /// maps to an empty list. This is what tells which processor produced what,
+  /// and which processors the run covers.
+  Map<String, List<Artifact>> get trackedByProcessor => Map.unmodifiable({
+    for (final entry in _trackedBy.entries)
+      entry.key: List<Artifact>.unmodifiable(entry.value),
+  });
+
+  /// Tracks [artifacts] and attributes them to the processor [processorId].
+  ///
+  /// It is how the engine hands the artifacts of a step back to the context of
+  /// the run, keeping the processor they came from. Nothing is tracked when one
+  /// of the paths leaves [root] (see [track]).
+  void trackFor(String processorId, Iterable<Artifact> artifacts) {
+    final list = artifacts.toList();
+
+    for (final artifact in list) {
+      resolve(artifact.path);
+    }
+
+    list.forEach(track);
+    _trackedBy.putIfAbsent(processorId, () => []).addAll(list);
+  }
+
+  /// The canonical paths of the files the lock recorded, for any processor.
+  Set<String> get previousFiles => _previousFiles;
+
+  /// The UUIDs of the pbxproj objects the lock recorded for each processor, by
+  /// processor id and then by canonical path of the project file.
+  ///
+  /// A path of the lock that is not a path of the project is ignored here, as
+  /// the reconciliation reports it.
+  Map<String, Map<String, Set<String>>> get previousObjects => _previousObjects;
+
+  /// The UUIDs of the objects the processors declared through [ownObjects] so
+  /// far, by processor id and then by canonical path of the project file.
+  ///
+  /// A processor that never called [ownObjects] has no entry: the lock keeps
+  /// what it recorded for it. One that called it with nothing has an empty set,
+  /// which is how the lock learns it owns nothing anymore.
+  Map<String, Map<String, Set<String>>> get ownedObjects =>
+      FlavorizrContext._frozen(_ownedObjects);
+
+  /// Declares the objects [owned], by canonical path of the project file, as
+  /// the ones the processor [processorId] owns.
+  ///
+  /// It is how the engine hands the objects of a step back to the context of
+  /// the run, as [trackFor] does for artifacts.
+  void ownObjectsFor(String processorId, Map<String, Set<String>> owned) {
+    for (final MapEntry(key: path, value: uuids) in owned.entries) {
+      resolve(path);
+
+      _ownedObjects
+          .putIfAbsent(processorId, () => {})
+          .putIfAbsent(canonicalPath(path), () => {})
+          .addAll(uuids);
+    }
+  }
+
+  /// The keys of the pbxproj-like files that the lock recorded for each
+  /// processor, by processor id and then by canonical path of the file.
+  Map<String, Map<String, Map<String, String>>> get previousKeys =>
+      _previousKeys;
+
+  /// The keys the processors declared through [ownKeys] so far, by processor
+  /// id and then by canonical path of the file: the hash of the value, by key.
+  ///
+  /// A processor that never called [ownKeys] has no entry: the lock keeps what
+  /// it recorded for it. One that called it with nothing has an empty map,
+  /// which is how the lock learns it owns no key anymore.
+  Map<String, Map<String, Map<String, String>>> get ownedKeys =>
+      FlavorizrContext._frozenKeys(_ownedKeys);
+
+  /// Declares the keys [owned], by canonical path of the file, as the ones the
+  /// processor [processorId] owns.
+  ///
+  /// It is how the engine hands the keys of a step back to the context of the
+  /// run, as [ownObjectsFor] does for objects.
+  void ownKeysFor(String processorId, Map<String, Map<String, String>> owned) {
+    for (final MapEntry(key: path, value: hashes) in owned.entries) {
+      resolve(path);
+
+      _ownedKeys
+          .putIfAbsent(processorId, () => {})
+          .putIfAbsent(canonicalPath(path), () => {})
+          .addAll(hashes);
+    }
+  }
+
+  /// What the lock recorded about the files each processor generated from
+  /// inputs, by processor id and then by canonical path: see
+  /// [isGeneratedFrom].
+  Map<String, Map<String, RecordedOutput>> get previousOutputs =>
+      _previousOutputs;
+
+  /// The files whose owned content a processor found edited by hand, by
+  /// canonical path: see [reportEdited].
+  Set<String> get edited => Set.unmodifiable(_edited);
 }

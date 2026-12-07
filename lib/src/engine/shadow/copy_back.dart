@@ -125,12 +125,7 @@ Future<CopyBackResult> copyBackChanges({
   if (unapproved.isNotEmpty) throw UnapprovedConflictsException(unapproved);
 
   final writes = diff.changes
-      .where(
-        (change) =>
-            change.disposition == ChangeDisposition.apply ||
-            (change.disposition == ChangeDisposition.conflict &&
-                approvedConflicts.contains(change.path)),
-      )
+      .where((change) => change.isWrittenWith(approvedConflicts))
       .toList();
 
   await _ensureUnchanged(projectRoot, writes);

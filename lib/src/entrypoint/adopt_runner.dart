@@ -26,6 +26,7 @@
 import 'package:flutter_flavorizr/src/engine/adopt/adoption.dart';
 import 'package:flutter_flavorizr/src/engine/adopt/legacy_artifacts.dart';
 import 'package:flutter_flavorizr/src/engine/lock/lock_store.dart';
+import 'package:flutter_flavorizr/src/engine/flavorizr_context.dart';
 import 'package:flutter_flavorizr/src/engine/plan_executor.dart';
 import 'package:flutter_flavorizr/src/engine/step_observer.dart';
 import 'package:flutter_flavorizr/src/entrypoint/cli_context.dart';
