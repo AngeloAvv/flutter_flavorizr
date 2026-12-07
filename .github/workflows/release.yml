@@ -14,3 +14,6 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          # A tag such as v3.0.0-dev.1 is a prerelease, not the latest release.
+          prerelease: ${{ contains(github.ref_name, '-') }}

@@ -28,4 +28,4 @@
 /// It is the `version` of `pubspec.yaml`, which a test keeps in step with this
 /// constant. `flavorizr.lock` records it, and refuses to be read by an older
 /// flavorizr.
-const String flavorizrVersion = '2.6.0';
+const String flavorizrVersion = '3.0.0-dev.1';
