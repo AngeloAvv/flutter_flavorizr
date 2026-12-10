@@ -75,7 +75,10 @@ final class ConflictResolution {
 ///
 /// 1. the [policy] (`--on-conflict`), when given, whatever the terminal;
 /// 2. nobody, when the run cannot ask, i.e. [yes] (`--yes`) or a terminal that
-///    is not [ConflictTerminal.isInteractive]: it fails listing the conflicts.
+///    is not [ConflictTerminal.isInteractive]: it fails listing the conflicts;
+/// 3. the user, one conflict at a time, on a terminal that is
+///    [ConflictTerminal.isInteractive]: overwrite, keep, or overwrite all.
+///    When nobody is left to answer, it fails like the case above.
 ///
 /// Deletions are conflicts like any other: an artifact scheduled for removal
 /// that the user changed is resolved by the same rules.

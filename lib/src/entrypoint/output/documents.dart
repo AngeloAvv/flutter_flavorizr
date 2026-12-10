@@ -53,9 +53,7 @@ ChangeCounts countChanges(
 
   final written = [
     for (final change in preview.changes)
-      if (change.disposition == ChangeDisposition.apply ||
-          (resolution?.approved.contains(change.path) ?? false))
-        change,
+      if (change.isWrittenWith(resolution?.approved ?? const {})) change,
   ];
 
   int count(ChangeKind kind) =>
