@@ -1,4 +1,6 @@
-## 3.0.0
+## 3.0.0-dev.1
+
+The first prerelease of 3.0.0: pub does not pick it up unless you ask for it (`flutter_flavorizr: 3.0.0-dev.1`). The notes below are those of 3.0.0, and the API may still change in the next `dev` before 3.0.0.
 
 ### Breaking changes
 
